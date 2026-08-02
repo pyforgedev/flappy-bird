@@ -1,17 +1,135 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>Flappy Bird using JS | by learnWD</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Flappy Bird</title>
+    <meta name="description" content="A canvas-based Flappy Bird clone. Tap or press Space / Arrow Up to flap — dodge the pipes and chase your best score.">
+    <meta name="theme-color" content="#0c1915">
+    <meta property="og:title" content="Flappy Bird">
+    <meta property="og:description" content="A canvas-based Flappy Bird clone. Tap or press Space / Arrow Up to flap — dodge the pipes and chase your best score.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="favicon/apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="favicon/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="favicon/favicon-16x16.png">
     <link rel="manifest" href="favicon/site.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+      :root{
+        --bg-deep:#0a1412;
+        --bg-pine:#0c1915;
+        --accent:#f8c948;
+        --danger:#ff5f52;
+        --ink:#e8efe9;
+        --muted:#93a89d;
+      }
+      *{ margin:0; box-sizing:border-box; }
+      body{
+        min-height:100dvh;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        gap:26px;
+        padding:32px 16px;
+        background:
+          radial-gradient(120% 90% at 50% -10%, rgba(64,143,105,0.26), transparent 60%),
+          radial-gradient(90% 70% at 50% 115%, rgba(28,78,118,0.20), transparent 60%),
+          linear-gradient(180deg, var(--bg-pine), var(--bg-deep));
+        color:var(--ink);
+        font-family:ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+        -webkit-user-select:none;
+        user-select:none;
+        -webkit-tap-highlight-color:transparent;
+        touch-action:manipulation;
+      }
+      header{ text-align:center; }
+      h1{
+        font-family:"Press Start 2P", monospace;
+        font-size:clamp(22px, 5vw, 34px);
+        letter-spacing:0.04em;
+        color:var(--accent);
+        text-shadow:0 3px 0 rgba(0,0,0,0.45);
+      }
+      .subtitle{
+        margin-top:12px;
+        font-size:13px;
+        letter-spacing:0.02em;
+        color:var(--muted);
+      }
+      canvas{
+        display:block;
+        width:100%;
+        max-width:288px;
+        height:auto;
+        border-radius:18px;
+        border:2px solid rgba(255,255,255,0.09);
+        box-shadow:
+          0 24px 70px rgba(0,0,0,0.55),
+          0 0 46px rgba(64,143,105,0.22),
+          0 0 0 6px rgba(248,201,72,0.06);
+      }
+      footer{
+        font-size:12px;
+        color:var(--muted);
+        text-align:center;
+        max-width:60ch;
+      }
+      footer a{
+        color:var(--accent);
+        text-decoration-thickness:2px;
+        transition:color 200ms ease;
+      }
+      footer a:hover{
+        color:var(--ink);
+      }
+      @media (min-width: 880px) and (min-height: 520px){
+        body{
+          height:100dvh;
+          overflow:hidden;
+          flex-direction:row;
+          gap:clamp(20px, 4vw, 72px);
+          padding:32px 48px;
+        }
+        header{
+          text-align:left;
+          max-width:280px;
+        }
+        h1{
+          font-size:clamp(18px, 2.2vw, 24px);
+        }
+        canvas{
+          width:auto;
+          height:min(512px, calc(100dvh - 64px));
+          aspect-ratio:288/512;
+        }
+        footer{
+          text-align:right;
+          max-width:280px;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference){
+        h1{ animation:bob 4s ease-in-out infinite; }
+      }
+      @keyframes bob{
+        50%{ transform:translateY(-4px); }
+      }
+    </style>
   </head>
   <body>
-   <h3>flappyBird by LearnWD</h3>
-   
-   <canvas id="canvas" width="288" height="512"></canvas>
-   
-   <script src="flappyBird.js"></script>
+    <header>
+      <h1>Flappy Bird</h1>
+      <p class="subtitle">Tap, or press Space / ↑ to flap · don't hit the pipes</p>
+    </header>
+    <main>
+      <canvas id="canvas" width="288" height="512" role="img" aria-label="Flappy Bird game — tap or press Space or Arrow Up to flap; after game over, tap or press Space again to restart"></canvas>
+    </main>
+    <footer>
+      A canvas remake of the classic — <a href="https://github.com/pyforgedev/flappy-bird" target="_blank" rel="noopener">source on GitHub</a>
+    </footer>
+    <script src="flappyBird.js"></script>
   </body>
 </html>

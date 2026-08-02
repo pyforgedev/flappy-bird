@@ -1,36 +1,66 @@
 # AGENTS.md
 
-Vanilla JS/HTML5 canvas Flappy Bird clone (tutorial project, no framework, no build tooling).
+## Project
 
-## Run
+Vanilla JS + HTML5 Canvas Flappy Bird clone. **Zero dependencies, zero build step, ES5 only.** No framework, no modules, no tooling.
 
-No build step. Serve the repo root and open `index.html` — do NOT open via `file://` (audio and images are loaded by relative path and fail or behave inconsistently):
+See [README.md](README.md) for full docs.
 
-```bash
-python3 -m http.server 8000
-# then visit http://localhost:8000
+## Commands
+
+There is no test runner, linter, or build system in this project — do not add one.
+
+| Command | Purpose |
+|---|---|
+| `python3 -m http.server 8000` | Serve the repo root, then open `http://localhost:8000` |
+| `node --check flappyBird.js` | Syntax check the game file (only validation available) |
+
+> **Never open `index.html` via `file://`** — images/audio load by relative path and will fail without an HTTP server.
+
+## Architecture
+
+Single-file game (`flappyBird.js`) driven by a `requestAnimationFrame` loop:
+
+- **State machine**: `welcome` → `countdown` → `playing` → (`gameOver` flag) → restart
+- **Delta-time scaled physics**: `dt` from rAF timestamps; gravity/flap are per-second, pipe scroll per-second
+- **Pipes**: spawned from `pipe[i].x <= cvs.width - nextGap`; the newest pipe in the array triggers the next spawn
+- **Input**: `keydown` (filtered to `Space` / `ArrowUp`), `pointerdown` (left button only); right-click/copy/drag are `preventDefault`ed
+- **Game over**: `endGame()` sets `gameOver`, resets `gameOverT`; restart is gated by `GAME_OVER_DELAY` (1 s) to prevent accidental restarts
+
+## Tunable game constants (top of `flappyBird.js`)
+
+| Constant | Default | Meaning |
+|---|---|---|
+| `gap` | `85` | Vertical hole between a pipe pair (px) |
+| `flapPower` | `32` | Upward boost per flap (px) |
+| `gravity` | `1.5` | Falling acceleration |
+| `speed` | `60` | Pipe scroll speed (px/s) |
+| `pipeGapMin` / `pipeGapMax` | `140` / `250` | Horizontal distance between pipe pairs (px, random) |
+| `holeDeltaMax` | `120` | Max vertical shift of the hole between consecutive pipes (px) — keeps every run solvable |
+| `GAME_OVER_DELAY` | `1` | Seconds before restart input is accepted |
+
+## Conventions
+
+- **ES5 only**: `var`, function statements, no arrow functions, no `const`/`let`, no modules, no strict mode, no optional chaining
+- Keep the game in a single file; no new dependencies, no build step
+- Match existing style: 4-space indent, `function name(){` with space, `//` section comments
+- Do not add code comments unless asked
+- Run `node --check flappyBird.js` after every change to the game file
+
+## File map
+
 ```
-
-## Test
-
-Zero-dependency `node:test` suite (stubs the DOM with `vm.runInThisContext`; does not need a browser):
-
-```bash
-node --test "test/**/*.test.js"
+index.html       # Page shell: 288×512 canvas, inline CSS, meta/OG tags, favicons
+flappyBird.js    # Entire game (single file)
+images/          # bg, bird, fg, pipeNorth, pipeSouth sprites
+sounds/          # fly.mp3, score.mp3
+favicon/         # Favicon set + webmanifest
+LICENSE          # MIT
+CNAME            # Custom domain for GitHub Pages (pyforgedev.web.id)
 ```
-
-## Structure
-
-- `index.html` — fixed 288x512 canvas; only wiring is `<script src="flappyBird.js">`
-- `flappyBird.js` — entire game: images/audio loaded via relative paths (`images/`, `sounds/`), game loop with `requestAnimationFrame(draw)`
-- `images/`, `sounds/` — must stay relative to `index.html`; paths are hardcoded in `flappyBird.js`
 
 ## Gotchas
 
-- Collision sets `gameOver`: the rAF loop stops, the bird falls to the ground, and a "Game Over / Press any key to restart" overlay shows. Score is in-memory only — nothing persists across sessions.
-- Input is keyboard-only (`keydown` → `moveUp`, auto-repeat keydowns ignored via `e.repeat`); `fly.play()` may be blocked until the first user gesture (browser autoplay policy).
-- Movement is delta-time scaled (`speed = 60` px/s pipes, `gravity * 60` px/s²) so gameplay is identical across refresh rates; any new motion must scale by `dt` (clamped to 0.05 s).
-- The loop is single-scheduled via the `loopPending` flag: `restart()` only calls `draw()` when no rAF callback is pending. Never call `draw()` directly while a callback is queued — real `requestAnimationFrame` queues callbacks, and a second pending callback would double the game speed (regression-tested).
-- Code is ES5-style global `var` + function declarations in one file — no modules, no strict mode. Match that style for small edits; a full rewrite can modernize.
-- Canvas dimensions (288x512) are hardcoded in both `index.html` and logic in `flappyBird.js`; keep them in sync.
-- `README.md` is the original tutorial reference (LearnWD YouTube tutorial); don't treat it as authoritative project docs.
+- The game loop only continues via `requestAnimationFrame` while it keeps requesting frames — the `gameOver` branch must keep the loop alive (it currently always does) or `gameOverT` freezes and restart never unlocks
+- `endGame()` resets `gameOverT`; never reset it from the draw loop or the delay never completes
+- Canvas is 288×512; spawn/UI math assumes these dimensions

@@ -18,7 +18,6 @@ pipeSouth.src = "images/pipeSouth.png";
 // some variables
 
 var gap = 85;
-var constant;
 
 var bX = 10;
 var bY = 150;
@@ -27,33 +26,95 @@ var gravity = 1.5;
 var speed = 60;
 var lastTime = null;
 
+var flapPower = 32;
+
 var score = 0;
+var bestScore = 0;
 var gameOver = false;
+var gameOverT = 0;
+var GAME_OVER_DELAY = 1;
 var loopPending = false;
+var birdAngle = 0;
+var state = "welcome";
+var countdownT = 3;
+var welcomeT = 0;
+
+var FONT = "'Press Start 2P', monospace";
+
+function loadBest(){
+    try{
+        if(typeof localStorage !== "undefined"){
+            bestScore = parseInt(localStorage.getItem("flappyBirdBest") || "0", 10) || 0;
+        }
+    }catch(e){}
+}
+
+function saveBest(){
+    try{
+        if(typeof localStorage !== "undefined"){
+            localStorage.setItem("flappyBirdBest", String(bestScore));
+        }
+    }catch(e){}
+}
+
+loadBest();
 
 // audio files
 
 var fly = new Audio();
-var scor = new Audio();
+var scoreSound = new Audio();
 
 fly.src = "sounds/fly.mp3";
-scor.src = "sounds/score.mp3";
+scoreSound.src = "sounds/score.mp3";
 
 // on key down
 
 document.addEventListener("keydown", moveUp);
+document.addEventListener("pointerdown", function(e){
+    if(e.button !== 0) return;
+    handleInput();
+});
+document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+document.addEventListener("copy", function(e){ e.preventDefault(); });
+document.addEventListener("cut", function(e){ e.preventDefault(); });
+document.addEventListener("dragstart", function(e){ e.preventDefault(); });
+
+function handleInput(){
+    if(gameOver){
+        if(gameOverT >= GAME_OVER_DELAY) restart();
+        return;
+    }
+    if(state === "welcome"){
+        state = "countdown";
+        countdownT = 3;
+        return;
+    }
+    if(state === "playing"){
+        flap();
+    }
+}
+
+function flap(){
+    bY -= flapPower;
+    birdAngle = -0.4;
+    fly.currentTime = 0;
+    fly.play();
+}
 
 function moveUp(e){
     if(e.repeat) return;
-    if(gameOver){ restart(); return; }
-    bY -= 25;
-    fly.currentTime = 0;
-    fly.play();
+    if(e.key !== " " && e.key !== "ArrowUp") return;
+    handleInput();
 }
 
 // pipe coordinates
 
 var pipe = [];
+
+var pipeGapMin = 140;
+var pipeGapMax = 250;
+var nextGap = 163;
+var holeDeltaMax = 120;
 
 pipe[0] = {
     x : cvs.width,
@@ -62,18 +123,153 @@ pipe[0] = {
 
 function endGame(){
     gameOver = true;
+    gameOverT = 0;
 }
 
 function restart(){
     pipe = [];
     pipe[0] = { x : cvs.width, y : 0 };
+    nextGap = 163;
     bY = 150;
+    birdAngle = 0;
     score = 0;
     gameOver = false;
     lastTime = null;
+    state = "welcome";
+    countdownT = 3;
+    welcomeT = 0;
     if(!loopPending){
         draw();
     }
+}
+
+// draw helpers
+
+function imagesReady(){
+    return bird.width > 0 && bg.width > 0 && fg.width > 0 && pipeNorth.width > 0 && pipeSouth.width > 0;
+}
+
+function roundRect(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawScorePill(){
+    ctx.font = "16px " + FONT;
+    var text = String(score);
+    var w = ctx.measureText(text).width + 30;
+    var x = (cvs.width - w) / 2;
+    ctx.fillStyle = "rgba(8, 14, 12, 0.55)";
+    roundRect(x, 14, w, 36, 18);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    ctx.fillText(text, cvs.width / 2 + 1, 41);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(text, cvs.width / 2, 40);
+    ctx.textAlign = "left";
+}
+
+function drawStartHint(){
+    ctx.font = "10px " + FONT;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+    ctx.fillText("TAP / SPACE TO FLAP", cvs.width / 2, 320);
+    ctx.textAlign = "left";
+}
+
+function drawWelcome(){
+    ctx.fillStyle = "rgba(8, 12, 16, 0.6)";
+    ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+    var cw = 240;
+    var ch = 160;
+    var cx = (cvs.width - cw) / 2;
+    var cy = 146;
+
+    ctx.fillStyle = "rgba(248, 201, 72, 0.85)";
+    roundRect(cx - 4, cy - 4, cw + 8, ch + 8, 20);
+    ctx.fillStyle = "rgba(22, 30, 28, 0.97)";
+    roundRect(cx, cy, cw, ch, 16);
+
+    ctx.textAlign = "center";
+    ctx.font = "18px " + FONT;
+    ctx.fillStyle = "#f8c948";
+    ctx.fillText("FLAPPY BIRD", cvs.width / 2, cy + 52);
+
+    ctx.font = "10px " + FONT;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("PRESS SPACE / ↑", cvs.width / 2, cy + 100);
+    ctx.fillStyle = "#93a89d";
+    ctx.fillText("OR TAP TO START", cvs.width / 2, cy + 124);
+
+    ctx.font = "8px " + FONT;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.fillText("DODGE THE PIPES", cvs.width / 2, cy + ch - 22);
+
+    ctx.textAlign = "left";
+}
+
+function drawCountdown(){
+    ctx.font = "48px " + FONT;
+    var n = Math.ceil(countdownT);
+    var w = ctx.measureText(String(n)).width + 48;
+    ctx.fillStyle = "rgba(8, 14, 12, 0.55)";
+    roundRect((cvs.width - w) / 2, 96, w, 64, 32);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    ctx.fillText(String(n), cvs.width / 2 + 2, 148);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(String(n), cvs.width / 2, 146);
+    ctx.textAlign = "left";
+}
+
+function drawGameOver(){
+    ctx.fillStyle = "rgba(8, 12, 16, 0.6)";
+    ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+    var cw = 240;
+    var ch = 176;
+    var cx = (cvs.width - cw) / 2;
+    var cy = 138;
+
+    ctx.fillStyle = "rgba(248, 201, 72, 0.85)";
+    roundRect(cx - 4, cy - 4, cw + 8, ch + 8, 20);
+    ctx.fillStyle = "rgba(22, 30, 28, 0.97)";
+    roundRect(cx, cy, cw, ch, 16);
+
+    ctx.textAlign = "center";
+    ctx.font = "18px " + FONT;
+    ctx.fillStyle = "#ff5f52";
+    ctx.fillText("GAME OVER", cvs.width / 2, cy + 46);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.fillRect(cx + 26, cy + 64, cw - 52, 2);
+
+    ctx.font = "10px " + FONT;
+    ctx.fillStyle = "#93a89d";
+    ctx.textAlign = "left";
+    ctx.fillText("SCORE", cx + 26, cy + 100);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(String(score), cx + cw - 26, cy + 100);
+
+    ctx.fillStyle = "#93a89d";
+    ctx.textAlign = "left";
+    ctx.fillText("BEST", cx + 26, cy + 128);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#f8c948";
+    ctx.fillText(String(bestScore), cx + cw - 26, cy + 128);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = gameOverT >= GAME_OVER_DELAY ? "rgba(255, 255, 255, 0.75)" : "rgba(255, 255, 255, 0.25)";
+    ctx.fillText("TAP OR PRESS SPACE / ↑", cvs.width / 2, cy + ch - 22);
+    ctx.textAlign = "left";
 }
 
 // draw
@@ -87,30 +283,55 @@ function draw(time){
     lastTime = time;
     loopPending = false;
 
+    if(!imagesReady()){
+        ctx.fillStyle = "#0c1915";
+        ctx.fillRect(0, 0, cvs.width, cvs.height);
+        ctx.font = "10px " + FONT;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f8c948";
+        ctx.fillText("LOADING", cvs.width / 2, cvs.height / 2);
+        ctx.textAlign = "left";
+        loopPending = true;
+        requestAnimationFrame(draw);
+        return;
+    }
+
     ctx.drawImage(bg,0,0);
 
     for(var i = 0; i < pipe.length; i++){
 
-        constant = pipeNorth.height + gap;
+        var constant = pipeNorth.height + gap;
         ctx.drawImage(pipeNorth,pipe[i].x,pipe[i].y);
         ctx.drawImage(pipeSouth,pipe[i].x,pipe[i].y + constant);
 
-        if(gameOver) continue;
+        if(gameOver || state !== "playing") continue;
 
         pipe[i].x -= speed * dt;
 
-        if(pipe[i].x <= cvs.width - 163 && !pipe[i].spawned){
+        if(pipe[i].x <= cvs.width - nextGap && !pipe[i].spawned){
             pipe[i].spawned = true;
+            nextGap = pipeGapMin + Math.random() * (pipeGapMax - pipeGapMin);
+
+            var holeMin = 30;
+            var holeMax = Math.max(holeMin, Math.min(pipeNorth.height, cvs.height - fg.height - gap - 30));
+            var prevHole = pipe[i].y + pipeNorth.height;
+            var holeTop = prevHole + (Math.random() * 2 - 1) * holeDeltaMax;
+            holeTop = Math.max(holeMin, Math.min(holeMax, holeTop));
+
             pipe.push({
                 x : cvs.width,
-                y : Math.floor(Math.random()*pipeNorth.height) - pipeNorth.height
+                y : holeTop - pipeNorth.height
             });
         }
 
-        if(!pipe[i].scored && pipe[i].x + pipeNorth.width < bX){
+        if(!pipe[i].scored && pipe[i].x + pipeNorth.width <= bX){
             pipe[i].scored = true;
             score++;
-            scor.play();
+            if(score > bestScore){
+                bestScore = score;
+                saveBest();
+            }
+            scoreSound.play();
         }
 
         if(pipe[i].x + pipeNorth.width < 0){
@@ -127,32 +348,54 @@ function draw(time){
 
     ctx.drawImage(fg,0,cvs.height - fg.height);
 
-    ctx.drawImage(bird,bX,bY);
+    ctx.save();
+    ctx.translate(bX + bird.width / 2, bY + bird.height / 2);
+    ctx.rotate(birdAngle);
+    ctx.drawImage(bird, -bird.width / 2, -bird.height / 2);
+    ctx.restore();
 
     if(gameOver){
+        gameOverT += dt;
         if(bY + bird.height < cvs.height - fg.height){
             bY += gravity * 60 * dt;
-            loopPending = true;
-            requestAnimationFrame(draw);
+            birdAngle += (1.3 - birdAngle) * Math.min(1, dt * 8);
         }
-        ctx.fillStyle = "#000";
-        ctx.font = "20px Verdana";
-        ctx.fillText("Game Over",(cvs.width - ctx.measureText("Game Over").width)/2,200);
-        ctx.fillText("Press any key to restart",(cvs.width - ctx.measureText("Press any key to restart").width)/2,230);
+        drawGameOver();
+        loopPending = true;
+        requestAnimationFrame(draw);
         return;
     }
 
-    bY += gravity * 60 * dt;
-
-    if(bY < 0) bY = 0;
-
-    if(bY + bird.height >= cvs.height - fg.height){
-        endGame();
+    if(state === "countdown"){
+        countdownT -= dt;
+        if(countdownT <= 0){
+            state = "playing";
+            bY = 150;
+            birdAngle = 0;
+        }
     }
 
-    ctx.fillStyle = "#000";
-    ctx.font = "20px Verdana";
-    ctx.fillText("Score : "+score,10,cvs.height-20);
+    if(state === "welcome" || state === "countdown"){
+        welcomeT += dt;
+        bY = 150 + Math.round(Math.sin(welcomeT * 3) * 6);
+        birdAngle += (0 - birdAngle) * Math.min(1, dt * 6);
+    }else{
+        bY += gravity * 60 * dt;
+        birdAngle += (1.3 - birdAngle) * Math.min(1, dt * 8);
+        if(bY < 0) bY = 0;
+        if(bY + bird.height >= cvs.height - fg.height){
+            endGame();
+        }
+    }
+
+    if(state === "welcome"){
+        drawWelcome();
+    }else if(state === "countdown"){
+        drawCountdown();
+    }else if(score === 0){
+        drawStartHint();
+    }
+    drawScorePill();
 
     loopPending = true;
     requestAnimationFrame(draw);
