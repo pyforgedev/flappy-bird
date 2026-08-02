@@ -52,8 +52,8 @@
 |---|---|
 | 🎨 **UI** | HTML5, Canvas 2D API, inline CSS |
 | ⚙️ **Logic** | Vanilla JavaScript (ES5, single file, no modules) |
-| 🧠 **State** | `localStorage` (best score persistence) |
-| 🎵 **Assets** | PNG sprites, MP3 sound effects |
+| 🧠 **State** | `localStorage` (best score + music/SFX preferences) |
+| 🎵 **Assets** | PNG sprites, MP3/WAV audio (SFX + BGM loop) |
 | 🧰 **Tooling** | None — no bundler, no transpiler, no dependencies |
 
 ## 🎮 How to Play
@@ -92,7 +92,7 @@ python3 -m http.server 8000
 ├── index.html          # Page shell — 288×512 canvas, inline CSS, meta/OG tags
 ├── flappyBird.js       # Entire game in one file (no modules)
 ├── images/             # bg, bird, foreground, pipe sprites
-├── sounds/             # fly.mp3, score.mp3
+├── sounds/             # fly.mp3, score.mp3, bgm.wav
 ├── favicon/            # Favicon set and webmanifest
 └── LICENSE             # MIT license
 ```

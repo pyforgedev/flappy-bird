@@ -63,9 +63,59 @@ loadBest();
 
 var fly = new Audio();
 var scoreSound = new Audio();
+var bgm = new Audio();
 
 fly.src = "sounds/fly.mp3";
 scoreSound.src = "sounds/score.mp3";
+bgm.src = "sounds/bgm.wav";
+bgm.loop = true;
+bgm.volume = 0.45;
+
+// settings
+
+var musicOn = loadSetting("flappyBirdMusic", true);
+var sfxOn = loadSetting("flappyBirdSfx", true);
+
+function loadSetting(key, def){
+    try{
+        if(typeof localStorage !== "undefined"){
+            var v = localStorage.getItem(key);
+            if(v !== null) return v === "1";
+        }
+    }catch(e){}
+    return def;
+}
+
+function saveSetting(key, v){
+    try{
+        if(typeof localStorage !== "undefined"){
+            localStorage.setItem(key, v ? "1" : "0");
+        }
+    }catch(e){}
+}
+
+function startBgm(){
+    if(!musicOn || gameOver) return;
+    var p = bgm.play();
+    if(p && p.catch) p.catch(function(){});
+}
+
+function stopBgm(){
+    bgm.currentTime = 0;
+    bgm.pause();
+}
+
+function setMusicOn(v){
+    musicOn = v;
+    saveSetting("flappyBirdMusic", v);
+    if(v) startBgm();
+    else stopBgm();
+}
+
+function setSfxOn(v){
+    sfxOn = v;
+    saveSetting("flappyBirdSfx", v);
+}
 
 // on key down
 
@@ -80,6 +130,7 @@ document.addEventListener("cut", function(e){ e.preventDefault(); });
 document.addEventListener("dragstart", function(e){ e.preventDefault(); });
 
 function handleInput(){
+    if(settingsPanel.classList.contains("open")) return;
     if(gameOver){
         if(gameOverT >= GAME_OVER_DELAY) restart();
         return;
@@ -87,6 +138,7 @@ function handleInput(){
     if(state === "welcome"){
         state = "countdown";
         countdownT = 3;
+        startBgm();
         return;
     }
     if(state === "playing"){
@@ -97,8 +149,11 @@ function handleInput(){
 function flap(){
     bY -= flapPower;
     birdAngle = -0.4;
-    fly.currentTime = 0;
-    fly.play();
+    if(sfxOn){
+        fly.currentTime = 0;
+        var p = fly.play();
+        if(p && p.catch) p.catch(function(){});
+    }
 }
 
 function moveUp(e){
@@ -124,6 +179,7 @@ pipe[0] = {
 function endGame(){
     gameOver = true;
     gameOverT = 0;
+    stopBgm();
 }
 
 function restart(){
@@ -331,7 +387,10 @@ function draw(time){
                 bestScore = score;
                 saveBest();
             }
-            scoreSound.play();
+            if(sfxOn){
+                var p = scoreSound.play();
+                if(p && p.catch) p.catch(function(){});
+            }
         }
 
         if(pipe[i].x + pipeNorth.width < 0){
@@ -402,3 +461,49 @@ function draw(time){
 }
 
 draw();
+
+// settings UI
+
+var settingsBtn = document.getElementById("settingsBtn");
+var settingsClose = document.getElementById("settingsClose");
+var settingsPanel = document.getElementById("settingsPanel");
+var musicToggle = document.getElementById("musicToggle");
+var sfxToggle = document.getElementById("sfxToggle");
+
+musicToggle.checked = musicOn;
+sfxToggle.checked = sfxOn;
+
+function closeSettings(){
+    settingsPanel.classList.remove("open");
+    settingsPanel.setAttribute("aria-hidden", "true");
+    settingsBtn.setAttribute("aria-expanded", "false");
+    settingsBtn.focus();
+}
+
+settingsBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    var open = settingsPanel.classList.toggle("open");
+    settingsPanel.setAttribute("aria-hidden", open ? "false" : "true");
+    settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if(open) settingsClose.focus();
+});
+
+settingsBtn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+settingsPanel.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+settingsClose.addEventListener("click", function(e){
+    e.stopPropagation();
+    closeSettings();
+});
+settingsClose.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+
+musicToggle.addEventListener("change", function(){
+    setMusicOn(musicToggle.checked);
+});
+
+sfxToggle.addEventListener("change", function(){
+    setSfxOn(sfxToggle.checked);
+});
+
+document.addEventListener("keydown", function(e){
+    if(e.key === "Escape") closeSettings();
+});
