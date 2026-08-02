@@ -53,7 +53,7 @@ Single-file game (`flappyBird.js`) driven by a `requestAnimationFrame` loop:
 index.html       # Page shell: 288×512 canvas, inline CSS, meta/OG tags, favicons
 flappyBird.js    # Entire game (single file)
 images/          # bg, bird, fg, pipeNorth, pipeSouth sprites
-sounds/          # fly.mp3, score.mp3, bgm.wav
+sounds/          # fly.mp3, score.mp3, bgm.wav, gameover.wav
 favicon/         # Favicon set + webmanifest
 LICENSE          # MIT
 CNAME            # Custom domain for GitHub Pages (pyforgedev.web.id)

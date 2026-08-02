@@ -64,12 +64,14 @@ loadBest();
 var fly = new Audio();
 var scoreSound = new Audio();
 var bgm = new Audio();
+var gameOverSound = new Audio();
 
 fly.src = "sounds/fly.mp3";
 scoreSound.src = "sounds/score.mp3";
 bgm.src = "sounds/bgm.wav";
 bgm.loop = true;
 bgm.volume = 0.45;
+gameOverSound.src = "sounds/gameover.wav";
 
 // settings
 
@@ -177,9 +179,14 @@ pipe[0] = {
 };
 
 function endGame(){
+    if(gameOver) return;
     gameOver = true;
     gameOverT = 0;
     stopBgm();
+    if(sfxOn){
+        var p = gameOverSound.play();
+        if(p && p.catch) p.catch(function(){});
+    }
 }
 
 function restart(){

@@ -92,7 +92,7 @@ python3 -m http.server 8000
 ├── index.html          # Page shell — 288×512 canvas, inline CSS, meta/OG tags
 ├── flappyBird.js       # Entire game in one file (no modules)
 ├── images/             # bg, bird, foreground, pipe sprites
-├── sounds/             # fly.mp3, score.mp3, bgm.wav
+├── sounds/             # fly.mp3, score.mp3, bgm.wav, gameover.wav
 ├── favicon/            # Favicon set and webmanifest
 └── LICENSE             # MIT license
 ```
